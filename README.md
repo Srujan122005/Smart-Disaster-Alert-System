@@ -50,3 +50,12 @@ The server will output: **"Server running on http://localhost:3000"**
 - This backend is intentionally minimal for local development/demo use only
 - For production: add input validation, authentication, HTTPS, rate-limiting, and a real database
 - Store sensitive data securely (API keys, database credentials, etc.)
+
+## Reminder 
+- if any issues or any changes feel free to contact
+
+##📧 Contact
+
+Created by Srujan S S https://www.linkedin.com/in/srujan-ss-9b7a1b336/
+https://www.instagram.com/srujan_s_shetty29/
+
