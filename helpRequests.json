@@ -1,0 +1,76 @@
+[
+  {
+    "id": 1762924001600,
+    "time": "2025-11-12T05:06:41.600Z",
+    "name": "AutomatedTest",
+    "location": "TestLoc",
+    "emergencyType": "flood",
+    "description": "Test from script",
+    "peopleAffected": 1,
+    "resolved": true
+  },
+  {
+    "id": 1762930555089,
+    "time": "2025-11-12T06:55:55.089Z",
+    "name": "Srujan SS",
+    "location": "Lat: 12.8556, Lng: 77.5347",
+    "emergencyType": "fire",
+    "description": "CDHGRF 4BTJHKJNKJBVFCX",
+    "peopleAffected": "1"
+  },
+  {
+    "id": 1762930640626,
+    "time": "2025-11-12T06:57:20.626Z",
+    "name": "dhanush",
+    "location": "Lat: 12.8556, Lng: 77.5347",
+    "emergencyType": "medical",
+    "description": "it a landslide",
+    "peopleAffected": "1"
+  },
+  {
+    "id": 1762931334378,
+    "time": "2025-11-12T07:08:54.378Z",
+    "name": "Srujan SS",
+    "location": "Lat: 12.8556, Lng: 77.5347",
+    "emergencyType": "medical",
+    "description": "help",
+    "peopleAffected": "1"
+  },
+  {
+    "id": 1762931561418,
+    "time": "2025-11-12T07:12:41.418Z",
+    "name": "Srujan SS",
+    "location": "Lat: 12.8556, Lng: 77.5347",
+    "emergencyType": "landslide",
+    "description": "emergency",
+    "peopleAffected": "30"
+  },
+  {
+    "id": 1762931765282,
+    "time": "2025-11-12T07:16:05.282Z",
+    "name": "Srujan SS",
+    "location": "Lat: 12.8556, Lng: 77.5347",
+    "emergencyType": "landslide",
+    "description": "help",
+    "peopleAffected": "50"
+  },
+  {
+    "id": 1762932951808,
+    "time": "2025-11-12T07:35:51.809Z",
+    "name": "Srujan SS",
+    "location": "Lat: 12.8556, Lng: 77.5347",
+    "emergencyType": "fire",
+    "description": "fire",
+    "peopleAffected": "40",
+    "resolved": true
+  },
+  {
+    "id": 1762936545631,
+    "time": "2025-11-12T08:35:45.631Z",
+    "name": "Srujan SS",
+    "location": "Lat: 12.8556, Lng: 77.5347",
+    "emergencyType": "other",
+    "description": "help",
+    "peopleAffected": "20"
+  }
+]

@@ -1,0 +1,34 @@
+[
+  {
+    "type": "Flood Warning",
+    "severity": "severe",
+    "location": "Mumbai Coastal Areas",
+    "time": "2 hours ago",
+    "description": "Heavy rainfall expected to continue for next 24 hours. Water levels rising in low-lying areas.",
+    "actions": "Evacuate if in low-lying areas. Move to higher ground. Avoid walking through flood waters."
+  },
+  {
+    "type": "Earthquake Detected",
+    "severity": "moderate",
+    "location": "Northern Region",
+    "time": "5 hours ago",
+    "description": "Magnitude 5.3 earthquake detected. Aftershocks possible.",
+    "actions": "Drop, cover, and hold on. Stay away from windows. Check for gas leaks after shaking stops."
+  },
+  {
+    "type": "Cyclone Alert",
+    "severity": "moderate",
+    "location": "Eastern Coastal Areas",
+    "time": "1 day ago",
+    "description": "Cyclone forming in Bay of Bengal, expected to make landfall in 48 hours.",
+    "actions": "Secure outdoor items. Prepare emergency kit. Follow evacuation orders if issued."
+  },
+  {
+    "type": "Landslide Risk",
+    "severity": "low",
+    "location": "Himalayan Foothills",
+    "time": "3 days ago",
+    "description": "Heavy rains increasing landslide risk in hilly areas.",
+    "actions": "Avoid travel in hilly regions. Be alert for falling debris."
+  }
+]

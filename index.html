@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DisasterAlert - Early Alerts, Smart Coordination</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <!-- Audio for call (place your MP3 at ./assets/sounds/yo_yo_yo_148_3.mp3) -->
+    <audio id="callAudio" src="./assets/sounds/yo_yo_yo_148_3.mp3" preload="auto" loop></audio>
+
+    <style>
+        :root {
+            --primary-color: #0f6b4a;
+            --secondary-color: #2ecc71;
+            --accent-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #1a2332;
+            --warning-color: #f39c12;
+            --danger-color: #c0392b;
+            --safe-color: #27ae60;
+            
+            /* Premium Gradients */
+            --gradient-primary: linear-gradient(135deg, #0f6b4a 0%, #1abc9c 50%, #16a085 100%);
+            --gradient-primary-light: linear-gradient(135deg, #1abc9c 0%, #2ecc71 100%);
+            --gradient-accent: linear-gradient(135deg, #e74c3c 0%, #c0392b 50%, #a93226 100%);
+            --gradient-warm: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            --gradient-cool: linear-gradient(120deg, #3498db 0%, #2980b9 100%);
+            --gradient-dark: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            
+            /* Premium Shadows */
+            --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.06);
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.1);
+            --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
+            --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.15);
+            --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.2);
+            --shadow-glow: 0 0 30px rgba(26, 188, 156, 0.3);
+            
+            /* Transitions */
+            --transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            --transition-fast: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-slow: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0a1628 0%, #0f2b4a 50%, #1a4d6d 100%) fixed;
+            color: var(--dark-color);
+            line-height: 1.8;
+            font-family: 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', sans-serif;
+            letter-spacing: 0.5px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+        
+        /* Header Styles */
+        header {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            box-shadow: 0 12px 40px rgba(0, 255, 136, 0.08);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1.5px solid rgba(0, 255, 136, 0.15);
+        }
+        
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            transition: var(--transition-fast);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .logo:hover {
+            transform: translateY(-3px);
+        }
+        
+        .logo i {
+            font-size: 36px;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: pulse-icon 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 12px rgba(0,255,136,0.4));
+        }
+        
+        .logo h1 {
+            font-size: 28px;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+        }
+        
+        .logo span {
+            color: var(--accent-color);
+            font-weight: 900;
+            font-size: 30px;
+        }
+        
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 35px;
+        }
+        
+        nav a {
+            text-decoration: none;
+            color: white;
+            font-weight: 700;
+            font-size: 13px;
+            transition: var(--transition);
+            position: relative;
+            padding: 8px 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        nav a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 3px;
+            background: var(--gradient-primary);
+            transition: var(--transition);
+            border-radius: 2px;
+        }
+        
+        nav a:hover::after, nav a.active::after {
+            width: 100%;
+        }
+        
+        nav a:hover {
+            color: var(--secondary-color);
+            text-shadow: 0 0 10px rgba(46, 204, 113, 0.3);
+        }
+        
+        .status-bar {
+            background: var(--gradient-primary);
+            color: white;
+            padding: 14px 0;
+            text-align: center;
+            font-weight: 700;
+            font-size: 13px;
+            letter-spacing: 1px;
+            box-shadow: 0 8px 32px rgba(26, 188, 156, 0.3);
+            animation: slide-down 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .status-bar::before {
+            content: '';
+            position: absolute;
+            left: -100%;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            animation: shimmer 3s infinite;
+        }
+        
+        .status-bar.warning {
+            background: var(--gradient-warm);
+            box-shadow: 0 8px 32px rgba(243, 156, 18, 0.3);
+        }
+        
+        .status-bar.danger {
+            background: var(--gradient-accent);
+            box-shadow: 0 8px 32px rgba(231, 76, 60, 0.3);
+        }
+        
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, rgba(15, 107, 74, 0.8) 0%, rgba(26, 188, 156, 0.6) 50%, rgba(44, 83, 100, 0.7) 100%), 
+                        url('https://images.unsplash.com/photo-1530539595977-0aa9890545c6?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: white;
+            padding: 160px 0;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.3);
+        }
+        
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(26, 188, 156, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(231, 76, 60, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 40% 0%, rgba(52, 152, 219, 0.1) 0%, transparent 60%);
+            pointer-events: none;
+            animation: float 20s ease-in-out infinite;
+        }
+        
+        .hero::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                linear-gradient(45deg, rgba(255,255,255,0.03) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.03) 50%, rgba(255,255,255,0.03) 75%, transparent 75%, transparent),
+                linear-gradient(45deg, rgba(255,255,255,0.03) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.03) 50%, rgba(255,255,255,0.03) 75%, transparent 75%, transparent);
+            background-size: 60px 60px;
+            background-position: 0 0, 30px 30px;
+            pointer-events: none;
+        }
+        
+        .hero > * {
+            position: relative;
+            z-index: 2;
+        }
+        
+        .hero h2 {
+            font-size: 58px;
+            margin-bottom: 25px;
+            font-weight: 900;
+            letter-spacing: -2px;
+            text-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+            animation: fade-in-up 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both;
+            line-height: 1.2;
+        }
+        
+        .hero p {
+            font-size: 21px;
+            max-width: 750px;
+            margin: 0 auto 50px;
+            opacity: 0.97;
+            animation: fade-in-up 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s both;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 18px 56px;
+            background: linear-gradient(135deg, #00ff88 0%, #00d4ff 100%);
+            color: #000;
+            border: none;
+            border-radius: 50px;
+            font-size: 17px;
+            font-weight: 900;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 12px 40px rgba(0, 255, 136, 0.35);
+            letter-spacing: 1.2px;
+            margin: 0 12px;
+            text-transform: uppercase;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.4);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn:hover::before {
+            width: 320px;
+            height: 320px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-6px) scale(1.1);
+            box-shadow: 0 20px 60px rgba(0, 255, 136, 0.5);
+        }
+        
+        .btn:active {
+            transform: translateY(-1px) scale(0.96);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #ff006e 0%, #ff4365 100%);
+            color: #fff;
+            box-shadow: 0 12px 40px rgba(255, 0, 110, 0.35);
+        }
+        
+        .btn-secondary:hover {
+            box-shadow: 0 20px 60px rgba(255, 0, 110, 0.5);
+        }
+        
+        /* Section Styles */
+        section {
+            padding: 100px 0;
+            position: relative;
+        }
+        
+        .section-title {
+            text-align: center;
+            margin-bottom: 60px;
+            animation: fade-in-up 0.8s ease-out;
+        }
+        
+        .section-title h2 {
+            font-size: 42px;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            letter-spacing: -0.5px;
+        }
+        
+        .section-title p {
+            color: #7f8c8d;
+            max-width: 600px;
+            margin: 0 auto;
+            font-size: 16px;
+            line-height: 1.8;
+        }
+        
+        /* Features Section */
+        .features {
+            background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(244, 246, 248, 0.95) 100%);
+            position: relative;
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 35px;
+        }
+        
+        .feature-card {
+            background: white;
+            border-radius: 20px;
+            padding: 50px 40px;
+            text-align: center;
+            transition: var(--transition);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+            border: 1.5px solid rgba(0, 255, 136, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #00ff88, #00d4ff);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: var(--transition);
+        }
+        
+        .feature-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(0, 255, 136, 0.15) 0%, transparent 70%);
+            transition: var(--transition);
+        }
+        
+        .feature-card:hover::before {
+            transform: scaleX(1);
+        }
+        
+        .feature-card:hover::after {
+            top: 0;
+            right: 0;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-24px) scale(1.04);
+            box-shadow: 0 24px 60px rgba(0, 255, 136, 0.18);
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.04) 0%, rgba(0, 212, 255, 0.04) 100%);
+        }
+        
+        .feature-icon {
+            font-size: 56px;
+            color: var(--secondary-color);
+            margin-bottom: 25px;
+            transition: var(--transition);
+            display: inline-block;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .feature-card:hover .feature-icon {
+            transform: scale(1.3) rotate(-10deg);
+            filter: drop-shadow(0 8px 20px rgba(46, 204, 113, 0.3));
+        }
+        
+        .feature-card h3 {
+            margin-bottom: 18px;
+            color: var(--dark-color);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .feature-card p {
+            color: #5a6c7d;
+            font-size: 15px;
+            line-height: 1.9;
+            position: relative;
+            z-index: 1;
+            font-weight: 500;
+        }
+        
+        /* Dashboard Section */
+        .dashboard {
+            background: linear-gradient(135deg, #f8f9fa 0%, #ecf0f1 100%);
+        }
+        
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+        }
+        
+        .sensor-data {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid rgba(46, 204, 113, 0.1);
+        }
+        
+        .sensor-data h3 {
+            margin-bottom: 25px;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--gradient-primary);
+            padding-bottom: 15px;
+            font-size: 20px;
+            font-weight: 700;
+        }
+        
+        .sensor-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            transition: var(--transition);
+        }
+        
+        .sensor-item:hover {
+            background: rgba(46, 204, 113, 0.05);
+            padding-left: 10px;
+            margin-left: -10px;
+            padding-right: 10px;
+            margin-right: -10px;
+            border-radius: 6px;
+        }
+        
+        .sensor-item:last-child {
+            border-bottom: none;
+        }
+        
+        .sensor-value {
+            font-weight: 600;
+        }
+        
+        .map-container {
+            height: 400px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+        
+        /* Alerts Section */
+        .alerts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+            gap: 30px;
+        }
+        
+        .alert-card {
+            background: white;
+            border-radius: 20px;
+            padding: 36px 32px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+            border-left: 6px solid var(--warning-color);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .alert-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(243, 156, 18, 0.12);
+            transition: var(--transition);
+            z-index: 0;
+        }
+        
+        .alert-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+            opacity: 0;
+            transition: var(--transition);
+            z-index: 0;
+        }
+        
+        .alert-card > * {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .alert-card:hover {
+            transform: translateY(-16px) scale(1.04);
+            box-shadow: 0 24px 60px rgba(243,156,18,0.18);
+        }
+        
+        .alert-card:hover::before {
+            right: 0;
+        }
+        
+        .alert-card:hover::after {
+            opacity: 1;
+        }
+        
+        .alert-card.severe {
+            border-left-color: var(--danger-color);
+        }
+        
+        .alert-card.severe:hover::before {
+            background: rgba(192, 57, 43, 0.08);
+        }
+        
+        .alert-card.low {
+            border-left-color: var(--safe-color);
+        }
+        
+        .alert-card.low:hover::before {
+            background: rgba(39, 174, 96, 0.08);
+        }
+        
+        .alert-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .alert-type {
+            font-weight: 700;
+            color: var(--dark-color);
+            font-size: 18px;
+        }
+        
+        .alert-severity {
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 11px;
+            font-weight: 700;
+            color: white;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .severity-low {
+            background: linear-gradient(135deg, var(--safe-color) 0%, #229954 100%);
+        }
+        
+        .severity-moderate {
+            background: linear-gradient(135deg, var(--warning-color) 0%, #d68910 100%);
+        }
+        
+        .severity-severe {
+            background: linear-gradient(135deg, var(--danger-color) 0%, #a93226 100%);
+        }
+        
+        .alert-location {
+            color: #666;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .alert-actions {
+            margin-top: 15px;
+        }
+        
+        /* Forms */
+        .form-container {
+            max-width: 620px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.18);
+            border-radius: 20px;
+            padding: 48px 40px;
+            box-shadow: 0 16px 50px rgba(0,0,0,0.18);
+            border: 1.5px solid rgba(255,255,255,0.22);
+            backdrop-filter: blur(18px);
+        }
+        
+        .form-group {
+            margin-bottom: 28px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 12px;
+            font-weight: 800;
+            color: #000;
+            font-size: 15px;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 16px 18px;
+            border: 2px solid rgba(0, 255, 136, 0.3);
+            border-radius: 14px;
+            font-size: 15px;
+            font-family: inherit;
+            transition: var(--transition);
+            background: rgba(255,255,255,0.95);
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #00ff88;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(0, 255, 136, 0.25);
+            transform: translateY(-2px) scale(1.03);
+        }
+        
+        .form-control::placeholder {
+            color: #bbb;
+            font-weight: 500;
+        }
+        
+        textarea.form-control {
+            min-height: 140px;
+            resize: vertical;
+        }
+        
+        select.form-control {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%232e7d32' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 36px;
+        }
+        
+        /* Footer */
+        footer {
+            background: linear-gradient(135deg, #1a1f2e 0%, #2c3e50 100%);
+            color: white;
+            padding: 70px 0 30px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        footer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 20% 50%, rgba(46, 204, 113, 0.05) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(231, 76, 60, 0.03) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 50px;
+            margin-bottom: 50px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .footer-column h3 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: var(--secondary-color);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        
+        .footer-links {
+            list-style: none;
+        }
+        
+        .footer-links li {
+            margin-bottom: 12px;
+        }
+        
+        .footer-links a {
+            color: #ccc;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+        
+        .footer-links a:hover {
+            color: var(--secondary-color);
+        }
+        
+        .copyright {
+            text-align: center;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #a8b3c1;
+            font-size: 13px;
+            position: relative;
+            z-index: 1;
+            letter-spacing: 0.3px;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header-container {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            nav ul {
+                gap: 12px;
+                font-size: 13px;
+            }
+            
+            .hero {
+                padding: 80px 0;
+            }
+            
+            .hero h2 {
+                font-size: 36px;
+            }
+            
+            .hero p {
+                font-size: 16px;
+            }
+            
+            .dashboard-container {
+                grid-template-columns: 1fr;
+            }
+            
+            section {
+                padding: 60px 0;
+            }
+            
+            .form-container {
+                padding: 25px;
+            }
+        }
+        
+        /* Animation */
+        @keyframes fade-in-up {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes slide-down {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes pulse-icon {
+            0%, 100% { filter: drop-shadow(0 0 0px rgba(46, 204, 113, 0.4)); }
+            50% { filter: drop-shadow(0 0 10px rgba(46, 204, 113, 0.8)); }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        /* Counter Animation */
+        .counter {
+            font-size: 48px;
+            font-weight: 700;
+            color: var(--accent-color);
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container header-container">
+            <div class="logo">
+                <i class="fas fa-shield-alt"></i>
+                <h1>Disaster<span>Alert</span></h1>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="#" class="active">Home</a></li>
+                    <li><a href="#dashboard">Dashboard</a></li>
+                    <li><a href="#alerts">Alerts</a></li>
+                    <li><a href="#help">Emergency Help</a></li>
+                    <li><a href="#about">About</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                </ul>
+            </nav>
+        </div>
+        <div class="status-bar" id="statusBar">
+            <span>🟢 All Clear - No Active Emergencies</span>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h2>Early Alerts, Smart Coordination — Saving Lives with Technology</h2>
+            <p>A comprehensive disaster management system that connects citizens, rescuers, and authorities in real-time during emergencies.</p>
+            <div class="counter" id="alertsCounter">0</div>
+            <p>Alerts sent to communities</p>
+            <div style="margin-top: 30px;">
+                <a href="#alerts" class="btn">Get Alerts</a>
+                <a href="#help" class="btn btn-secondary">Report Incident</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features">
+        <div class="container">
+            <div class="section-title">
+                <h2>How Our System Helps</h2>
+                <p>Our platform integrates multiple technologies to provide a comprehensive disaster management solution</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                    <h3>Real-time Alerts</h3>
+                    <p>Instant notifications about disasters and emergencies sent via SMS, email, and app notifications.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    <h3>Live Disaster Maps</h3>
+                    <p>Interactive maps showing affected areas, safe zones, and rescue team locations.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <h3>Coordination Platform</h3>
+                    <p>Connect citizens with rescue teams and authorities for efficient emergency response.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h3>Sensor Data Monitoring</h3>
+                    <p>Real-time tracking of environmental data to predict and monitor disasters.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Dashboard Section -->
+    <section class="dashboard" id="dashboard">
+        <div class="container">
+            <div class="section-title">
+                <h2>Live Dashboard</h2>
+                <p>Real-time monitoring of disaster zones and environmental conditions</p>
+            </div>
+            <div class="dashboard-container">
+                <div class="sensor-data">
+                    <h3>Sensor Readings</h3>
+                    <div class="sensor-item">
+                        <span>Water Level</span>
+                        <span class="sensor-value" id="waterLevel">2.1m</span>
+                    </div>
+                    <div class="sensor-item">
+                        <span>Temperature</span>
+                        <span class="sensor-value" id="temperature">28°C</span>
+                    </div>
+                    <div class="sensor-item">
+                        <span>Humidity</span>
+                        <span class="sensor-value" id="humidity">65%</span>
+                    </div>
+                    <div class="sensor-item">
+                        <span>Wind Speed</span>
+                        <span class="sensor-value" id="windSpeed">15 km/h</span>
+                    </div>
+                    <div class="sensor-item">
+                        <span>Air Quality</span>
+                        <span class="sensor-value" id="airQuality">Good</span>
+                    </div>
+                    <div class="sensor-item">
+                        <span>Seismic Activity</span>
+                        <span class="sensor-value" id="seismic">Low</span>
+                    </div>
+                    <div style="margin-top: 20px; text-align: center;">
+                        <button class="btn" id="refreshData">Refresh Data</button>
+                    </div>
+                </div>
+                <div class="map-container">
+                    <div id="map"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Alerts Section -->
+    <section class="alerts" id="alerts">
+        <div class="container">
+            <div class="section-title">
+                <h2>Current Alerts</h2>
+                <p>Active emergency alerts and safety recommendations</p>
+            </div>
+            <div class="alerts-container" id="alertsContainer">
+                <!-- Alerts will be dynamically inserted here -->
+            </div>
+            <div style="text-align: center; margin-top: 40px;">
+                <a href="#" class="btn">Sign Up for Alert Notifications</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Emergency Help Section -->
+    <section class="help" id="help">
+        <div class="container">
+            <div class="section-title">
+                <h2>Emergency Help Request</h2>
+                <p>Request immediate assistance during emergencies</p>
+            </div>
+            <div class="form-container">
+                <form id="helpForm">
+                    <div class="form-group">
+                        <label for="name">Your Name</label>
+                        <input type="text" id="name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="location">Location</label>
+                        <input type="text" id="location" class="form-control" placeholder="Click to get your current location" readonly>
+                        <button type="button" class="btn" style="margin-top: 10px; width: 100%;" id="getLocation">Get My Location</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="emergencyType">Type of Emergency</label>
+                        <select id="emergencyType" class="form-control" required>
+                            <option value="">Select emergency type</option>
+                            <option value="flood">Flood</option>
+                            <option value="earthquake">Earthquake</option>
+                            <option value="fire">Fire</option>
+                            <option value="medical">Medical Emergency</option>
+                            <option value="landslide">Landslide</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="description">Description</label>
+                        <textarea id="description" class="form-control" placeholder="Please provide details about the emergency situation..." required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="peopleAffected">Number of People Affected</label>
+                        <input type="number" id="peopleAffected" class="form-control" min="1" value="1">
+                    </div>
+                    <button type="submit" class="btn" style="width: 100%;">Request Emergency Help</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="about" id="about">
+        <div class="container">
+            <div class="section-title">
+                <h2>About & Disaster Preparedness</h2>
+                <p>Learn about our mission and how to stay safe during disasters</p>
+            </div>
+            <div style="max-width: 800px; margin: 0 auto;">
+                <h3 style="margin-bottom: 20px; color: var(--primary-color);">Our Mission</h3>
+                <p style="margin-bottom: 30px;">DisasterAlert is a comprehensive platform designed to save lives through early warning systems, real-time coordination, and community awareness. We integrate cutting-edge technology with community engagement to build resilience against natural disasters.</p>
+                
+                <h3 style="margin-bottom: 20px; color: var(--primary-color);">Disaster Preparedness Guides</h3>
+                
+                <div style="background-color: white; border-radius: 8px; padding: 25px; margin-bottom: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.05);">
+                    <h4 style="color: var(--accent-color); margin-bottom: 15px;">Earthquakes</h4>
+                    <ul style="padding-left: 20px;">
+                        <li>Drop, Cover, and Hold On during shaking</li>
+                        <li>Identify safe spots in each room (under sturdy furniture, against interior walls)</li>
+                        <li>Prepare an emergency kit with water, food, flashlight, and first aid supplies</li>
+                        <li>Secure heavy items that could fall during shaking</li>
+                    </ul>
+                </div>
+                
+                <div style="background-color: white; border-radius: 8px; padding: 25px; margin-bottom: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.05);">
+                    <h4 style="color: var(--accent-color); margin-bottom: 15px;">Floods</h4>
+                    <ul style="padding-left: 20px;">
+                        <li>Move to higher ground immediately if flooding is possible</li>
+                        <li>Avoid walking or driving through flood waters</li>
+                        <li>Prepare sandbags in advance if you live in a flood-prone area</li>
+                        <li>Have an evacuation plan and know your evacuation routes</li>
+                    </ul>
+                </div>
+                
+                <div style="background-color: white; border-radius: 8px; padding: 25px; margin-bottom: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.05);">
+                    <h4 style="color: var(--accent-color); margin-bottom: 15px;">Cyclones</h4>
+                    <ul style="padding-left: 20px;">
+                        <li>Secure your property by covering windows and bringing outdoor items inside</li>
+                        <li>Identify the safest room in your home (usually an interior room without windows)</li>
+                        <li>Monitor official weather reports and evacuation orders</li>
+                        <li>Prepare an emergency kit with essential supplies for at least 3 days</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="contact" id="contact">
+        <div class="container">
+            <div class="section-title">
+                <h2>Contact Us</h2>
+                <p>Get in touch for feedback, reporting issues, or volunteer opportunities</p>
+            </div>
+            <div class="form-container">
+                <form id="contactForm">
+                    <div class="form-group">
+                        <label for="contactName">Your Name</label>
+                        <input type="text" id="contactName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="contactEmail">Email Address</label>
+                        <input type="email" id="contactEmail" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="contactSubject">Subject</label>
+                        <input type="text" id="contactSubject" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="contactMessage">Message</label>
+                        <textarea id="contactMessage" class="form-control" required></textarea>
+                    </div>
+                    <button type="submit" class="btn" style="width: 100%;">Send Message</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-column">
+                    <h3>DisasterAlert</h3>
+                    <p>Early Alerts, Smart Coordination — Saving Lives with Technology.</p>
+                    <div style="margin-top: 20px;">
+                        <a href="#" style="color: white; margin-right: 15px;"><i class="fab fa-twitter"></i></a>
+                        <a href="#" style="color: white; margin-right: 15px;"><i class="fab fa-facebook"></i></a>
+                        <a href="#" style="color: white; margin-right: 15px;"><i class="fab fa-instagram"></i></a>
+                        <a href="#" style="color: white;"><i class="fab fa-linkedin"></i></a>
+                    </div>
+                </div>
+                <div class="footer-column">
+                    <h3>Quick Links</h3>
+                    <ul class="footer-links">
+                        <li><a href="#">Home</a></li>
+                        <li><a href="#dashboard">Dashboard</a></li>
+                        <li><a href="#alerts">Alerts</a></li>
+                        <li><a href="#help">Emergency Help</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>Resources</h3>
+                    <ul class="footer-links">
+                        <li><a href="#about">Disaster Preparedness</a></li>
+                        <li><a href="#">Emergency Protocols</a></li>
+                        <li><a href="#">Volunteer Registration</a></li>
+                        <li><a href="#">Download Mobile App</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>Contact Info</h3>
+                    <ul class="footer-links">
+                        <li><i class="fas fa-map-marker-alt"></i> 123 Safety Ave, Emergency City</li>
+                        <li><i class="fas fa-phone"></i> +1 (555) 123-HELP</li>
+                        <li><i class="fas fa-envelope"></i> info@disasteralert.org</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="copyright">
+                <p>&copy; 2023 DisasterAlert. All rights reserved. | Designed for Community Safety</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Initialize map
+        function initMap() {
+            // expose map globally so other functions can add markers
+            window.map = L.map('map').setView([20.5937, 78.9629], 5); // Center on India
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(window.map);
+
+            // Layer to hold emergency/help markers so we can clear/update them
+            window.emergencyLayer = L.layerGroup().addTo(window.map);
+
+            // Add some sample markers for disaster zones
+            const disasterZones = [
+                { lat: 19.0760, lng: 72.8777, type: 'flood', severity: 'severe', title: 'Mumbai Flood Alert' },
+                { lat: 28.6139, lng: 77.2090, type: 'earthquake', severity: 'moderate', title: 'Delhi Seismic Activity' },
+                { lat: 13.0827, lng: 80.2707, type: 'cyclone', severity: 'moderate', title: 'Chennai Cyclone Warning' },
+                { lat: 22.5726, lng: 88.3639, type: 'landslide', severity: 'low', title: 'Kolkata Landslide Risk' }
+            ];
+
+            const icons = {
+                flood: L.divIcon({ className: 'flood-marker', html: '<i class="fas fa-water" style="color: blue; font-size: 20px;"></i>', iconSize: [20, 20] }),
+                earthquake: L.divIcon({ className: 'earthquake-marker', html: '<i class="fas fa-mountain" style="color: brown; font-size: 20px;"></i>', iconSize: [20, 20] }),
+                cyclone: L.divIcon({ className: 'cyclone-marker', html: '<i class="fas fa-wind" style="color: orange; font-size: 20px;"></i>', iconSize: [20, 20] }),
+                landslide: L.divIcon({ className: 'landslide-marker', html: '<i class="fas fa-mountain" style="color: red; font-size: 20px;"></i>', iconSize: [20, 20] }),
+                fire: L.divIcon({ className: 'fire-marker', html: '<i class="fas fa-fire" style="color: #e74c3c; font-size: 20px;"></i>'}),
+                medical: L.divIcon({ className: 'medical-marker', html: '<i class="fas fa-plus-square" style="color: #27ae60; font-size: 20px;"></i>'}),
+                other: L.divIcon({ className: 'other-marker', html: '<i class="fas fa-exclamation-circle" style="color: #888; font-size: 20px;"></i>'})
+            };
+
+            disasterZones.forEach(zone => {
+                L.marker([zone.lat, zone.lng], { icon: icons[zone.type] || icons.other })
+                    .addTo(window.map)
+                    .bindPopup(`<b>${zone.title}</b><br>Severity: ${zone.severity}`);
+            });
+
+            // store icons map so addHelpMarker can reuse
+            window._disasterIcons = icons;
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            
+            // Counter animation (unchanged)
+            let count = 0;
+            const target = 1247;
+            const counter = document.getElementById('alertsCounter');
+            const interval = setInterval(() => {
+                count += 17;
+                if (count >= target) {
+                    count = target;
+                    clearInterval(interval);
+                }
+                counter.textContent = count.toLocaleString();
+            }, 50);
+
+            // Fetch alerts from backend API
+            const alertsContainer = document.getElementById('alertsContainer');
+            function renderAlerts(alerts) {
+                alertsContainer.innerHTML = '';
+                alerts.forEach(alert => {
+                    const alertCard = document.createElement('div');
+                    alertCard.className = `alert-card ${alert.severity}`;
+                    alertCard.innerHTML = `
+                        <div class="alert-header">
+                            <span class="alert-type">${alert.type}</span>
+                            <span class="alert-severity severity-${alert.severity}">${(alert.severity || '').toUpperCase()}</span>
+                        </div>
+                        <div class="alert-location">
+                            <i class="fas fa-map-marker-alt"></i> ${alert.location}
+                        </div>
+                        <p>${alert.description}</p>
+                        <div class="alert-actions">
+                            <strong>Safety Actions:</strong> ${alert.actions}
+                        </div>
+                        <div style="margin-top: 15px; font-size: 14px; color: #888;">
+                            <i class="far fa-clock"></i> ${alert.time || ''}
+                        </div>
+                    `;
+                    alertsContainer.appendChild(alertCard);
+                });
+            }
+
+            function loadAlerts() {
+                fetch('http://localhost:3000/api/alerts')
+                    .then(r => r.json())
+                    .then(data => renderAlerts(data))
+                    .catch(err => {
+                        console.warn('Failed to load alerts from API, falling back to embedded alerts.', err);
+                        // Fallback: minimal embedded alerts if API unavailable
+                        renderAlerts([{
+                            type: 'No Data', severity: 'low', location: 'Unknown', time: '', description: 'Unable to fetch alerts.', actions: ''
+                        }]);
+                    });
+            }
+
+            loadAlerts();
+            
+            // Get location for emergency form
+            document.getElementById('getLocation').addEventListener('click', function() {
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(function(position) {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        document.getElementById('location').value = `Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`;
+                    }, function(error) {
+                        alert('Unable to retrieve your location. Please enter it manually.');
+                    });
+                } else {
+                    alert('Geolocation is not supported by this browser.');
+                }
+            });
+            
+            // Form submissions: send to backend endpoints with validation and improved error reporting
+            document.getElementById('helpForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const payload = {
+                    name: (document.getElementById('name').value || '').trim(),
+                    location: (document.getElementById('location').value || '').trim(),
+                    emergencyType: (document.getElementById('emergencyType').value || '').trim(),
+                    description: (document.getElementById('description').value || '').trim(),
+                    peopleAffected: (document.getElementById('peopleAffected').value || '').trim()
+                };
+
+                // Client-side validation
+                if (!payload.name) {
+                    alert('Please enter your name before submitting the help request.');
+                    return;
+                }
+                if (!payload.description) {
+                    alert('Please provide a brief description of the emergency.');
+                    return;
+                }
+
+                fetch('http://localhost:3000/api/help', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).then(async r => {
+                    let data = null;
+                    try { data = await r.json(); } catch (e) { /* ignore json parse errors */ }
+                    if (!r.ok) {
+                        const msg = (data && data.error) ? data.error : `HTTP ${r.status} ${r.statusText}`;
+                        alert('Submission failed: ' + msg);
+                        console.error('Help submit failure', r.status, data);
+                        return;
+                    }
+                    if (data && data.success) {
+                        alert('Emergency help request submitted! Authorities have been notified.');
+                        document.getElementById('helpForm').reset();
+                        // refresh markers on the map to show this new emergency (UI-only)
+                        if (typeof loadHelpRequests === 'function') setTimeout(loadHelpRequests, 400);
+                    } else {
+                        alert('Submission failed: ' + (data && data.error ? data.error : 'Unknown error'));
+                        console.error('Help submit unexpected response', data);
+                    }
+                }).catch(err => {
+                    console.error('Help submit error', err);
+                    alert('Submission failed: network or server error. Ensure the backend is running on http://localhost:3000');
+                });
+            });
+
+            document.getElementById('contactForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const payload = {
+                    name: (document.getElementById('contactName').value || '').trim(),
+                    email: (document.getElementById('contactEmail').value || '').trim(),
+                    subject: (document.getElementById('contactSubject').value || '').trim(),
+                    message: (document.getElementById('contactMessage').value || '').trim()
+                };
+
+                // Client-side validation
+                if (!payload.name) {
+                    alert('Please enter your name.');
+                    return;
+                }
+                if (!payload.email) {
+                    alert('Please enter your email.');
+                    return;
+                }
+                if (!payload.message) {
+                    alert('Please enter a message.');
+                    return;
+                }
+
+                fetch('http://localhost:3000/api/contact', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).then(async r => {
+                    let data = null;
+                    try { data = await r.json(); } catch (e) { /* ignore */ }
+                    if (!r.ok) {
+                        const msg = (data && data.error) ? data.error : `HTTP ${r.status} ${r.statusText}`;
+                        alert('Submission failed: ' + msg);
+                        console.error('Contact submit failure', r.status, data);
+                        return;
+                    }
+                    if (data && data.success) {
+                        alert('Thank you for your message! We will get back to you soon.');
+                        document.getElementById('contactForm').reset();
+                    } else {
+                        alert('Submission failed: ' + (data && data.error ? data.error : 'Unknown error'));
+                        console.error('Contact submit unexpected response', data);
+                    }
+                }).catch(err => {
+                    console.error('Contact submit error', err);
+                    alert('Submission failed: network or server error. Ensure the backend is running on http://localhost:3000');
+                });
+            });
+
+            // --- Helpers to show help requests on the map ---
+            function parseLatLng(loc) {
+                if (!loc || typeof loc !== 'string') return null;
+                // match first two numbers in the string
+                const matches = loc.match(/-?\d+\.?\d*/g);
+                if (matches && matches.length >= 2) {
+                    const lat = parseFloat(matches[0]);
+                    const lng = parseFloat(matches[1]);
+                    if (!isNaN(lat) && !isNaN(lng)) return [lat, lng];
+                }
+                return null;
+            }
+
+            function addHelpMarker(help) {
+                try {
+                    if (!window.map || !window._disasterIcons) return;
+                    const coords = parseLatLng(help.location || '');
+                    if (!coords) return; // skip if no coords
+                    const icon = window._disasterIcons[help.emergencyType] || window._disasterIcons.other;
+                    const marker = L.marker(coords, { icon }).addTo(window.emergencyLayer);
+                    const popup = `<strong>${help.name || 'Unknown'}</strong><br>${help.emergencyType || ''}<br>${help.description || ''}<br><small>People: ${help.peopleAffected || ''} • ${help.time || ''}</small>`;
+                    marker.bindPopup(popup);
+                    // briefly show popup to draw attention
+                    marker.openPopup();
+                    setTimeout(() => marker.closePopup(), 2500);
+                } catch (e) { console.warn('addHelpMarker error', e); }
+            }
+
+            function clearHelpMarkers() {
+                if (window.emergencyLayer) window.emergencyLayer.clearLayers();
+            }
+
+            function loadHelpRequests() {
+                if (!window.map) return;
+                fetch('http://localhost:3000/api/help')
+                    .then(r => r.json())
+                    .then(list => {
+                        clearHelpMarkers();
+                        if (!Array.isArray(list)) return;
+                        list.forEach(item => {
+                            // skip resolved items
+                            if (item.resolved) return;
+                            addHelpMarker(item);
+                        });
+                    }).catch(err => {
+                        console.warn('Failed to load help requests for map', err);
+                    });
+            }
+
+            // Load current help requests onto the map after init
+            setTimeout(()=>{ if (typeof loadHelpRequests === 'function') loadHelpRequests(); }, 600);
+
+            // Refresh sensor data
+            document.getElementById('refreshData').addEventListener('click', function() {
+                const sensors = ['waterLevel', 'temperature', 'humidity', 'windSpeed', 'airQuality', 'seismic'];
+                sensors.forEach(sensor => {
+                    const element = document.getElementById(sensor);
+                    if (element) {
+                        element.classList.add('pulse');
+                        setTimeout(() => {
+                            element.classList.remove('pulse');
+                        }, 1000);
+                    }
+                });
+                
+                // Simulate data update
+                document.getElementById('waterLevel').textContent = (2.1 + Math.random() * 0.2).toFixed(1) + 'm';
+                document.getElementById('temperature').textContent = (28 + Math.random() * 2 - 1).toFixed(0) + '°C';
+                document.getElementById('humidity').textContent = (65 + Math.random() * 10 - 5).toFixed(0) + '%';
+                document.getElementById('windSpeed').textContent = (15 + Math.random() * 5 - 2.5).toFixed(0) + ' km/h';
+                
+                const airQualities = ['Good', 'Moderate', 'Poor'];
+                document.getElementById('airQuality').textContent = airQualities[Math.floor(Math.random() * airQualities.length)];
+                
+                const seismicLevels = ['Low', 'Moderate', 'High'];
+                document.getElementById('seismic').textContent = seismicLevels[Math.floor(Math.random() * seismicLevels.length)];
+            });
+            
+            // Simulate system status changes
+            setInterval(() => {
+                const statusBar = document.getElementById('statusBar');
+                const statuses = [
+                    { text: '🟢 All Clear - No Active Emergencies', class: '' },
+                    { text: '🟡 Monitoring - Minor Alerts Active', class: 'warning' },
+                    { text: '🔴 Emergency - Major Disaster Detected', class: 'danger' }
+                ];
+                
+                const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
+                statusBar.textContent = randomStatus.text;
+                statusBar.className = 'status-bar ' + randomStatus.class;
+            }, 15000);
+        });
+    </script>
+    <!-- Floating Emergency FAB -->
+    <div class="emergency-fab" aria-hidden="false" style="position:fixed;right:20px;bottom:22px;z-index:1200;">
+        <button id="openEmergencyPanel" title="Emergency" style="background:linear-gradient(135deg,#e74c3c,#ff6b6b);border:none;color:#fff;padding:14px 18px;border-radius:999px;box-shadow:0 14px 40px rgba(231,76,60,0.26);cursor:pointer;font-weight:900;font-size:14px;"><i class="fas fa-phone-alt" style="margin-right:8px"></i> Emergency</button>
+    </div>
+
+    <!-- Emergency Panel (small) -->
+    <div id="emergencyPanel" style="display:none;position:fixed;right:20px;bottom:82px;width:300px;z-index:1201;">
+        <div style="background:linear-gradient(180deg,#fff,#fafafa);padding:12px;border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,0.18);">
+            <div style="font-weight:800;color:#e74c3c;margin-bottom:8px;">Emergency Numbers</div>
+            <div style="display:grid;gap:8px;">
+                <button class="emergency-call" data-number="108" data-label="Ambulance" style="text-align:left;padding:10px;border-radius:8px;background:linear-gradient(135deg,rgba(231,76,60,0.05),rgba(255,179,71,0.03));border-left:4px solid #e74c3c;cursor:pointer;font-weight:700;">108 - Ambulance</button>
+                <button class="emergency-call" data-number="100" data-label="Police" style="text-align:left;padding:10px;border-radius:8px;background:linear-gradient(135deg,rgba(231,76,60,0.05),rgba(255,179,71,0.03));border-left:4px solid #e74c3c;cursor:pointer;font-weight:700;">100 - Police</button>
+                <button class="emergency-call" data-number="101" data-label="Fire" style="text-align:left;padding:10px;border-radius:8px;background:linear-gradient(135deg,rgba(231,76,60,0.05),rgba(255,179,71,0.03));border-left:4px solid #e74c3c;cursor:pointer;font-weight:700;">101 - Fire</button>
+                <button class="emergency-call" data-number="112" data-label="National Emergency" style="text-align:left;padding:10px;border-radius:8px;background:linear-gradient(135deg,rgba(231,76,60,0.05),rgba(255,179,71,0.03));border-left:4px solid #e74c3c;cursor:pointer;font-weight:700;">112 - National Emergency</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Call Modal (UI-only) -->
+    <div id="callModal" aria-hidden="true" style="display:none;">
+        <div class="call-overlay"></div>
+        <div class="call-card" role="dialog" aria-modal="true">
+            <div class="call-header">
+                <div class="caller-icon"><i class="fas fa-phone"></i></div>
+                <div class="caller-info">
+                    <div id="callerLabel" class="caller-label">Ambulance</div>
+                    <div id="callerNumber" class="caller-number">108</div>
+                </div>
+                <button id="callCloseBtn" class="call-close" title="Close">✕</button>
+            </div>
+            <div class="call-body">
+                <div class="ring-anim" aria-hidden="true">
+                    <span class="ring ring1"></span>
+                    <span class="ring ring2"></span>
+                    <span class="ring ring3"></span>
+                </div>
+                <div class="call-status">Ringing…</div>
+                <div class="call-timer" id="callTimer">00:00</div>
+            </div>
+            <div class="call-actions">
+                <button id="answerBtn" class="btn" style="background:linear-gradient(135deg,#27ae60,#2ecc71);">Answer</button>
+                <button id="endBtn" class="btn btn-secondary" style="background:linear-gradient(135deg,#e74c3c,#c0392b);">End Call</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* Small modal styles, same as admin but scoped */
+        #callModal { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2000; }
+        .call-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); }
+        .call-card { position: relative; width: 360px; max-width: calc(100% - 40px); background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(250,250,250,0.98)); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.45); padding: 18px; z-index: 2001; text-align: center; }
+        .call-header { display:flex; align-items:center; gap:12px; justify-content:space-between; }
+        .caller-icon { width:54px; height:54px; border-radius:50%; background:linear-gradient(135deg,#00ff88,#00d4ff); display:flex; align-items:center; justify-content:center; color:#012; font-size:22px; box-shadow:0 8px 28px rgba(0,212,255,0.12); }
+        .caller-info { flex:1; text-align:left; }
+        .caller-label { font-weight:800; color:#0a3; font-size:1.05rem; }
+        .caller-number { color:#666; font-size:0.95rem; margin-top:4px; }
+        .call-close { background:transparent; border:none; font-size:20px; cursor:pointer; color:#666; }
+        .call-body { padding: 18px 0; }
+        .ring-anim { position:relative; width:120px; height:120px; margin:0 auto 12px; }
+        .ring { position:absolute; inset:0; border-radius:50%; opacity:0.12; box-shadow:0 0 0 2px rgba(0,212,255,0.12) inset; }
+        .ring1 { animation: pulseRing 1.6s ease-out infinite; }
+        .ring2 { animation: pulseRing 2.2s ease-out infinite; transform:scale(0.75); }
+        .ring3 { animation: pulseRing 2.8s ease-out infinite; transform:scale(0.5); }
+        @keyframes pulseRing { 0% { transform: scale(0.6); opacity:0.18; } 70% { transform: scale(1.6); opacity:0.02; } 100% { transform: scale(2.2); opacity:0; } }
+        .call-status { font-weight:700; color:#333; margin-top:6px; }
+        .call-timer { font-weight:800; font-size:1.1rem; color:#e74c3c; margin-top:8px; }
+        .call-actions { display:flex; gap:12px; justify-content:center; margin-top:14px; }
+        .call-actions .btn { padding:10px 18px; border-radius:10px; font-weight:800; cursor:pointer; border:none; }
+        .call-actions .btn-secondary { color:#fff; }
+    </style>
+
+    <script>
+        (function(){
+            // Emergency panel toggle
+            const fab = document.getElementById('openEmergencyPanel');
+            const panel = document.getElementById('emergencyPanel');
+            fab.addEventListener('click', ()=>{ panel.style.display = (panel.style.display === 'none' || panel.style.display === '') ? 'block' : 'none'; });
+
+            const modal = document.getElementById('callModal');
+            const callerLabel = document.getElementById('callerLabel');
+            const callerNumber = document.getElementById('callerNumber');
+            const callTimerEl = document.getElementById('callTimer');
+            const callStatus = document.querySelector('.call-status');
+            const answerBtn = document.getElementById('answerBtn');
+            const endBtn = document.getElementById('endBtn');
+            const closeBtn = document.getElementById('callCloseBtn');
+            let timer = null; let seconds = 0;
+
+            function formatTime(s){ const m = Math.floor(s/60); const sec = s%60; return (m<10? '0'+m : m) + ':' + (sec<10? '0'+sec : sec); }
+            function requestSoundPermission(){
+                // Try to resume AudioContext if needed and play a tiny stub to get permission
+                const audio = document.getElementById('callAudio');
+                if (audio) {
+                    audio.volume = 1.0;
+                    audio.muted = false;
+                    audio.play().then(()=>{ audio.pause(); audio.currentTime=0; }).catch(()=>{});
+                }
+                try { if (window.AudioContext || window.webkitAudioContext) { const ac = new (window.AudioContext||window.webkitAudioContext)(); ac.resume && ac.resume(); setTimeout(()=>ac.close(),200); } } catch(e){}
+            }
+
+            // visible helper button so user can enable sound if browser blocks autoplay
+            function ensureSoundControl() {
+                if (document.getElementById('enableSoundBtn')) return;
+                const btn = document.createElement('button');
+                btn.id = 'enableSoundBtn';
+                btn.textContent = 'Enable Sound';
+                btn.style = 'position:fixed;bottom:18px;left:18px;z-index:2000;padding:10px 14px;border-radius:8px;background:#00b894;color:#fff;border:none;box-shadow:0 8px 20px rgba(0,0,0,0.2);cursor:pointer;font-weight:800;';
+                btn.addEventListener('click', ()=>{ requestSoundPermission(); btn.remove(); });
+                document.body.appendChild(btn);
+            }
+
+            function openCall(label, number){
+                callerLabel.textContent = label;
+                callerNumber.textContent = number;
+                callTimerEl.textContent = '00:00';
+                callStatus.textContent = 'Ringing…';
+                seconds = 0;
+                modal.style.display = 'flex';
+                modal.setAttribute('aria-hidden','false');
+                // play ringing audio if present; increase volume
+                const audio = document.getElementById('callAudio');
+                if (audio) {
+                    try { audio.volume = 1.0; audio.muted = false; const p = audio.play(); if (p && p.catch) p.catch(err=>{ console.warn('Audio play blocked/failed', err); ensureSoundControl(); }); }
+                    catch(e){ console.warn('Audio play error', e); ensureSoundControl(); }
+                } else {
+                    // no audio file present, offer enable sound control (for fallback tones)
+                    ensureSoundControl();
+                }
+            }
+            function closeCall(){
+                modal.style.display = 'none';
+                modal.setAttribute('aria-hidden','true');
+                callStatus.textContent = 'Ringing…';
+                clearInterval(timer); timer = null; seconds = 0;
+                const audio = document.getElementById('callAudio'); if (audio) { try{ audio.pause(); audio.currentTime = 0; } catch(e){} }
+            }
+            function startTimer(){ if (timer) return; callStatus.textContent = 'On Call'; const audio = document.getElementById('callAudio'); if (audio) { try{ audio.pause(); audio.currentTime = 0;}catch(e){} } timer = setInterval(()=>{ seconds++; callTimerEl.textContent = formatTime(seconds); }, 1000); }
+
+            document.querySelectorAll('.emergency-call').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    const num = btn.getAttribute('data-number');
+                    const label = btn.getAttribute('data-label') || btn.textContent.trim();
+                    // create a server-side call so admin can receive it
+                    fetch('http://localhost:3000/api/call', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ number: num, label: label, callerName: document.getElementById('name') ? document.getElementById('name').value : 'User' })
+                    }).then(r=>r.json()).then(resp=>{
+                        // show local ringing UI regardless of server result (UI-only)
+                        openCall(label, num);
+                        // store call id so we can react to admin answering
+                        if (resp && resp.id) modal.dataset.callId = resp.id;
+                    }).catch(err=>{
+                        console.warn('Create call failed', err);
+                        openCall(label, num);
+                    });
+                });
+            });
+
+            // SSE listener to learn when admin answers the call
+            (function setupSSE(){
+                if (!window.EventSource) return;
+                try {
+                    const es = new EventSource('http://localhost:3000/api/events');
+                    es.addEventListener('call-updated', e => {
+                        try {
+                            const call = JSON.parse(e.data);
+                            if (modal.dataset.callId && parseInt(modal.dataset.callId) === call.id && call.status === 'answered') {
+                                // stop ringing and show answered
+                                closeCall();
+                                alert('Your call was answered by admin');
+                            }
+                        } catch(err){ console.warn('Invalid SSE payload', err); }
+                    });
+                    es.onerror = () => { /* ignore */ };
+                } catch(e){ console.warn('SSE setup failed', e); }
+            })();
+
+            answerBtn.addEventListener('click', ()=>{ startTimer(); });
+            endBtn.addEventListener('click', ()=>{ closeCall(); });
+            closeBtn.addEventListener('click', ()=>{ closeCall(); });
+            document.querySelector('.call-overlay').addEventListener('click', ()=>{ closeCall(); });
+        })();
+    </script>
+</body>
+</html>

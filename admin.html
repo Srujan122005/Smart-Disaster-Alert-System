@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - DisasterAlert</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Audio for call (place your file at ./assets/sounds/yo_yo_yo_148_3.mp3) -->
+    <audio id="callAudio" src="./assets/sounds/yo_yo_yo_148_3.mp3" preload="auto" loop></audio>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', sans-serif;
+            background: linear-gradient(135deg, #0a1628 0%, #0f2b4a 50%, #1a4d6d 100%) fixed;
+            color: #222;
+            min-height: 100vh;
+            backdrop-filter: blur(10px);
+        }
+        .container {
+            max-width: 1300px;
+            margin: 50px auto;
+            background: rgba(255,255,255,0.22);
+            border-radius: 28px;
+            box-shadow: 0 20px 60px 0 rgba(31,38,135,0.3);
+            padding: 48px 40px;
+            backdrop-filter: blur(18px);
+            border: 1.5px solid rgba(255,255,255,0.18);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 3.2rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, #00ff88 0%, #00d4ff 50%, #ff006e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 0 20px rgba(0,255,136,0.2));
+            animation: glow 3s ease-in-out infinite;
+        }
+        @keyframes glow {
+            0%, 100% { filter: drop-shadow(0 0 20px rgba(0,255,136,0.2)); }
+            50% { filter: drop-shadow(0 0 30px rgba(0,212,255,0.3)); }
+        }
+        .section {
+            margin-bottom: 50px;
+        }
+        .section h2 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #00ff88;
+            margin-bottom: 24px;
+            letter-spacing: 1px;
+            text-shadow: 0 0 20px rgba(0,255,136,0.3);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255,255,255,0.97);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0,255,136,0.15);
+            font-size: 1.05rem;
+            animation: slideUp 0.6s ease-out;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        th, td {
+            padding: 16px 14px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+        th {
+            background: linear-gradient(90deg, #00ff88 0%, #00d4ff 50%, #0088ff 100%);
+            color: #fff;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            font-size: 0.95rem;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        tr:hover {
+            background: linear-gradient(90deg, rgba(0,255,136,0.08), rgba(0,212,255,0.08));
+        }
+        tr:hover td {
+            transform: scale(1.02);
+            transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .emergency-numbers {
+            background: linear-gradient(135deg, rgba(255,255,255,0.98) 0%, rgba(240,250,255,0.95) 100%);
+            border-radius: 20px;
+            padding: 32px;
+            margin-bottom: 40px;
+            box-shadow: 0 12px 40px rgba(231,76,60,0.15);
+            border: 2px solid rgba(231,76,60,0.2);
+            animation: slideUp 0.6s ease-out;
+        }
+        .emergency-numbers h2 {
+            color: #e74c3c;
+            margin-bottom: 20px;
+            font-size: 1.7rem;
+            text-shadow: 0 2px 10px rgba(231,76,60,0.2);
+        }
+        .emergency-numbers ul {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .emergency-numbers li {
+            list-style: none;
+        }
+        .emergency-call {
+            display: block;
+            width: 100%;
+            font-size: 1.2rem;
+            font-weight: 700;
+            padding: 14px 18px;
+            background: linear-gradient(135deg, rgba(231,76,60,0.1), rgba(255,179,71,0.1));
+            border-radius: 12px;
+            border-left: 4px solid #e74c3c;
+            transition: all 0.28s cubic-bezier(0.4,0,0.2,1);
+            cursor: pointer;
+            color: inherit;
+            text-align: left;
+            text-decoration: none;
+            border: none;
+        }
+        .emergency-numbers li:hover {
+            transform: translateX(8px);
+            box-shadow: 0 4px 16px rgba(231,76,60,0.2);
+            background: linear-gradient(135deg, rgba(231,76,60,0.2), rgba(255,179,71,0.2));
+        }
+        .emergency-numbers i {
+            color: #e74c3c;
+            margin-right: 12px;
+            font-size: 1.3rem;
+        }
+        @media (max-width: 900px) {
+            .container { padding: 24px 16px; margin: 20px auto; }
+            h1 { font-size: 2.2rem; }
+            table { font-size: 0.9rem; }
+            th, td { padding: 10px 8px; }
+            .emergency-numbers ul { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Admin Panel</h1>
+        <div class="emergency-numbers">
+            <h2><i class="fas fa-phone-alt"></i> Emergency Numbers</h2>
+            <ul>
+                <li><button class="emergency-call" data-number="108" data-label="Ambulance"><i class="fas fa-phone"></i> 108 - Ambulance</button></li>
+                <li><button class="emergency-call" data-number="100" data-label="Police"><i class="fas fa-phone"></i> 100 - Police</button></li>
+                <li><button class="emergency-call" data-number="101" data-label="Fire"><i class="fas fa-phone"></i> 101 - Fire</button></li>
+                <li><button class="emergency-call" data-number="112" data-label="National Emergency"><i class="fas fa-phone"></i> 112 - National Emergency</button></li>
+            </ul>
+        </div>
+        <div class="section">
+            <h2>Alerts</h2>
+            <table id="alertsTable">
+                <thead>
+                    <tr><th>Type</th><th>Severity</th><th>Location</th><th>Time</th><th>Description</th><th>Actions</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <div class="section">
+            <h2>Help Requests</h2>
+            <table id="helpTable">
+                <thead>
+                    <tr><th>Name</th><th>Location</th><th>Type</th><th>Description</th><th>People</th><th>Time</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <div class="section">
+            <h2>Contact Messages</h2>
+            <table id="contactTable">
+                <thead>
+                    <tr><th>Name</th><th>Email</th><th>Subject</th><th>Message</th><th>Time</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+    <script>
+        // Fetch and display data from backend API endpoints
+        function fetchAndRender(url, tableId, renderRow) {
+            fetch(url)
+                .then(r => {
+                    console.log(`Fetching ${url}: Status ${r.status}`);
+                    return r.json();
+                })
+                .then(data => {
+                    console.log(`Data from ${url}:`, data);
+                    const tbody = document.querySelector(`#${tableId} tbody`);
+                    tbody.innerHTML = '';
+                    if (!data || data.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="6" style="color:#f39c12;">No data available</td></tr>`;
+                        return;
+                    }
+                    data.forEach(item => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = renderRow(item);
+                        tbody.appendChild(tr);
+                    });
+                })
+                .catch(err => {
+                    console.error(`Error fetching ${url}:`, err);
+                    const tbody = document.querySelector(`#${tableId} tbody`);
+                    tbody.innerHTML = `<tr><td colspan="6" style="color:#e74c3c;">Failed to load data: ${err.message}</td></tr>`;
+                });
+        }
+
+        // Alerts
+        fetchAndRender('http://localhost:3000/api/alerts', 'alertsTable', alert => `
+            <td>${alert.type}</td>
+            <td>${alert.severity}</td>
+            <td>${alert.location}</td>
+            <td>${alert.time}</td>
+            <td>${alert.description}</td>
+            <td>${alert.actions}</td>
+        `);
+
+        // Help Requests
+        fetchAndRender('http://localhost:3000/api/help', 'helpTable', help => `
+            <td>${help.name}</td>
+            <td>${help.location}</td>
+            <td>${help.emergencyType}</td>
+            <td>${help.description}</td>
+            <td>${help.peopleAffected}</td>
+            <td>${help.time || ''}</td>
+            <td>
+                <button onclick="editHelpJson(${help.id})" style="background:#2ecc71;color:#fff;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;margin-right:6px;">Edit</button>
+                <button onclick="resolveHelpJson(${help.id})" style="background:#e74c3c;color:#fff;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;">Resolve</button>
+            </td>
+        `);
+
+        // Edit and Resolve logic for JSON (disabled, needs backend to support PUT to JSON)
+        window.editHelpJson = function(id) {
+            const newDesc = prompt('Edit description:');
+            if (newDesc !== null && newDesc !== '') {
+                fetch(`http://localhost:3000/api/help/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ description: newDesc })
+                }).then(r => r.json()).then(res => {
+                    if (res.success) {
+                        alert('✅ Help request updated!');
+                        location.reload();
+                    } else {
+                        alert('❌ Failed to update: ' + (res.error || 'Unknown error'));
+                    }
+                }).catch(err => alert('❌ Error: ' + err.message));
+            }
+        }
+        
+        window.resolveHelpJson = function(id) {
+            if (confirm('Mark this help request as RESOLVED?')) {
+                fetch(`http://localhost:3000/api/help/${id}/resolve`, {
+                    method: 'PUT'
+                }).then(r => r.json()).then(res => {
+                    if (res.success) {
+                        alert('✅ Help request marked as resolved!');
+                        location.reload();
+                    } else {
+                        alert('❌ Failed to resolve: ' + (res.error || 'Unknown error'));
+                    }
+                }).catch(err => alert('❌ Error: ' + err.message));
+            }
+        }
+
+        // Edit and Resolve logic
+        window.editHelp = function(id) {
+            // Simple prompt-based edit (can be replaced with modal)
+            fetch(`http://localhost:3000/api/help?id=${id}`)
+                .then(r => r.json())
+                .then(help => {
+                    const newDesc = prompt('Edit description:', help.description);
+                    if (newDesc !== null && newDesc !== help.description) {
+                        fetch(`http://localhost:3000/api/help/${id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ description: newDesc })
+                        }).then(() => location.reload());
+                    }
+                });
+        }
+
+        window.resolveHelp = function(id) {
+            if (confirm('Mark this help request as resolved?')) {
+                fetch(`http://localhost:3000/api/help/${id}/resolve`, {
+                    method: 'PUT'
+                }).then(() => location.reload());
+            }
+        }
+
+        // Contacts
+        fetchAndRender('http://localhost:3000/api/contact', 'contactTable', contact => `
+            <td>${contact.name}</td>
+            <td>${contact.email}</td>
+            <td>${contact.subject || ''}</td>
+            <td>${contact.message}</td>
+            <td>${contact.time || ''}</td>
+        `);
+    </script>
+    <!-- Call Modal (UI-only) -->
+    <div id="callModal" aria-hidden="true" style="display:none;">
+        <div class="call-overlay"></div>
+        <div class="call-card" role="dialog" aria-modal="true">
+            <div class="call-header">
+                <div class="caller-icon"><i class="fas fa-phone"></i></div>
+                <div class="caller-info">
+                    <div id="callerLabel" class="caller-label">Ambulance</div>
+                    <div id="callerNumber" class="caller-number">108</div>
+                </div>
+                <button id="callCloseBtn" class="call-close" title="Close">✕</button>
+            </div>
+            <div class="call-body">
+                <div class="ring-anim" aria-hidden="true">
+                    <span class="ring ring1"></span>
+                    <span class="ring ring2"></span>
+                    <span class="ring ring3"></span>
+                </div>
+                <div class="call-status">Ringing…</div>
+                <div class="call-timer" id="callTimer">00:00</div>
+            </div>
+            <div class="call-actions">
+                <button id="answerBtn" class="btn" style="background:linear-gradient(135deg,#27ae60,#2ecc71);">Answer</button>
+                <button id="endBtn" class="btn btn-secondary" style="background:linear-gradient(135deg,#e74c3c,#c0392b);">End Call</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* Call modal styles */
+        #callModal { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2000; }
+        .call-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); }
+        .call-card { position: relative; width: 360px; max-width: calc(100% - 40px); background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(250,250,250,0.98)); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.45); padding: 18px; z-index: 2001; text-align: center; }
+        .call-header { display:flex; align-items:center; gap:12px; justify-content:space-between; }
+        .caller-icon { width:54px; height:54px; border-radius:50%; background:linear-gradient(135deg,#00ff88,#00d4ff); display:flex; align-items:center; justify-content:center; color:#012; font-size:22px; box-shadow:0 8px 28px rgba(0,212,255,0.12); }
+        .caller-info { flex:1; text-align:left; }
+        .caller-label { font-weight:800; color:#0a3; font-size:1.05rem; }
+        .caller-number { color:#666; font-size:0.95rem; margin-top:4px; }
+        .call-close { background:transparent; border:none; font-size:20px; cursor:pointer; color:#666; }
+        .call-body { padding: 18px 0; }
+        .ring-anim { position:relative; width:120px; height:120px; margin:0 auto 12px; }
+        .ring { position:absolute; inset:0; border-radius:50%; opacity:0.12; box-shadow:0 0 0 2px rgba(0,212,255,0.12) inset; }
+        .ring1 { animation: pulseRing 1.6s ease-out infinite; }
+        .ring2 { animation: pulseRing 2.2s ease-out infinite; transform:scale(0.75); }
+        .ring3 { animation: pulseRing 2.8s ease-out infinite; transform:scale(0.5); }
+        @keyframes pulseRing { 0% { transform: scale(0.6); opacity:0.18; } 70% { transform: scale(1.6); opacity:0.02; } 100% { transform: scale(2.2); opacity:0; } }
+        .call-status { font-weight:700; color:#333; margin-top:6px; }
+        .call-timer { font-weight:800; font-size:1.1rem; color:#e74c3c; margin-top:8px; }
+        .call-actions { display:flex; gap:12px; justify-content:center; margin-top:14px; }
+        .call-actions .btn { padding:10px 18px; border-radius:10px; font-weight:800; cursor:pointer; border:none; }
+        .call-actions .btn-secondary { color:#fff; }
+    </style>
+
+    <script>
+        (function(){
+            const modal = document.getElementById('callModal');
+            const callerLabel = document.getElementById('callerLabel');
+            const callerNumber = document.getElementById('callerNumber');
+            const callTimerEl = document.getElementById('callTimer');
+            const callStatus = document.querySelector('.call-status');
+            const answerBtn = document.getElementById('answerBtn');
+            const endBtn = document.getElementById('endBtn');
+            const closeBtn = document.getElementById('callCloseBtn');
+
+            let timer = null; let seconds = 0;
+
+            function formatTime(s){ const m = Math.floor(s/60); const sec = s%60; return (m<10? '0'+m : m) + ':' + (sec<10? '0'+sec : sec); }
+
+            function startToneFallback(){
+                try {
+                    if (window._ringOsc) return;
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const o = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    o.type = 'sine';
+                    o.frequency.value = 440; // A4
+                    // increase gain so fallback is audible
+                    g.gain.value = 0.02;
+                    o.connect(g);
+                    g.connect(ctx.destination);
+                    o.start();
+                    // ramp gain for gentle ring
+                    g.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 0.05);
+                    window._ringOsc = { ctx, o, g };
+                } catch (e) { console.warn('tone fallback failed', e); }
+            }
+
+            function stopToneFallback(){
+                try {
+                    if (!window._ringOsc) return;
+                    const { ctx, o, g } = window._ringOsc;
+                    g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.05);
+                    o.stop(ctx.currentTime + 0.06);
+                    delete window._ringOsc;
+                } catch(e){ }
+            }
+
+            function openCall(label, number){
+                callerLabel.textContent = label;
+                callerNumber.textContent = number;
+                callTimerEl.textContent = '00:00';
+                callStatus.textContent = 'Ringing…';
+                seconds = 0;
+                modal.style.display = 'flex';
+                modal.setAttribute('aria-hidden','false');
+                answerBtn.style.display='inline-block';
+                endBtn.style.display='inline-block';
+                // try to play ringing audio (place the mp3 at ./assets/sounds/yo_yo_yo_148_3.mp3)
+                const audio = document.getElementById('callAudio');
+                if (audio) {
+                    try {
+                        audio.currentTime = 0;
+                        const p = audio.play();
+                        if (p && p.catch) p.catch(err => {
+                            console.warn('Audio play blocked/failed', err);
+                            // fallback to WebAudio tone
+                            startToneFallback();
+                        });
+                    } catch(e){ console.warn('Audio play error', e); startToneFallback(); }
+                } else {
+                    startToneFallback();
+                }
+            }
+
+            function closeCall(){
+                modal.style.display = 'none';
+                modal.setAttribute('aria-hidden','true');
+                callStatus.textContent = 'Ringing…';
+                clearInterval(timer);
+                timer = null;
+                seconds = 0;
+                const audio = document.getElementById('callAudio'); if (audio) { try { audio.pause(); audio.currentTime = 0; } catch(e){} }
+                stopToneFallback();
+            }
+
+            function startTimer(){
+                if (timer) return;
+                callStatus.textContent = 'On Call';
+                // optionally stop ringing loop if audio is long
+                const audio = document.getElementById('callAudio'); if (audio) { try { audio.pause(); audio.currentTime = 0; } catch(e){} }
+                timer = setInterval(()=>{ seconds++; callTimerEl.textContent = formatTime(seconds); }, 1000);
+            }
+
+            document.querySelectorAll('.emergency-call').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    const num = btn.getAttribute('data-number');
+                    const label = btn.getAttribute('data-label') || btn.textContent.trim();
+                    // user panel normally creates a call via POST /api/call; admin side manual click will open local modal
+                    openCall(label, num);
+                });
+            });
+
+            answerBtn.addEventListener('click', ()=>{ startTimer(); });
+            endBtn.addEventListener('click', ()=>{ closeCall(); });
+            closeBtn.addEventListener('click', ()=>{ closeCall(); });
+            // close on overlay click
+            document.querySelector('.call-overlay').addEventListener('click', ()=>{ closeCall(); });
+            
+            // --- SSE real-time incoming call handling ---
+            function setupSSE(){
+                if (!window.EventSource) return console.warn('SSE not supported');
+                const es = new EventSource('/api/events');
+                es.addEventListener('call', e => {
+                    try {
+                        const call = JSON.parse(e.data);
+                        // show admin modal and play ringing
+                        openCall(call.label || ('Number ' + call.number), call.number);
+                        // store current displayed call id
+                        modal.dataset.callId = call.id;
+                    } catch(err){ console.warn('Invalid call event', err); }
+                });
+                es.addEventListener('call-updated', e => {
+                    try {
+                        const call = JSON.parse(e.data);
+                        if (call && modal.dataset.callId && parseInt(modal.dataset.callId) === call.id) {
+                            if (call.status === 'answered') {
+                                // stop ringing and show answered
+                                closeCall();
+                                // play a short answered tone if desired (reuse same audio)
+                                const audio = document.getElementById('callAudio'); if (audio) { try { audio.play().catch(()=>{}); setTimeout(()=>{ audio.pause(); audio.currentTime = 0; }, 1200); } catch(e){} }
+                                alert('Call answered by admin UI');
+                            }
+                        }
+                    } catch(err){ console.warn('Invalid call-updated event', err); }
+                });
+                es.onerror = (err)=>{ console.warn('SSE error', err); };
+            }
+
+            // initialize SSE when admin page loads
+            setupSSE();
+
+            // Answer button triggers API to mark call answered
+            answerBtn.addEventListener('click', ()=>{
+                const id = modal.dataset.callId;
+                if (!id) return alert('No call to answer');
+                fetch(`/api/call/${id}/answer`, { method: 'POST' }).then(r=>r.json()).then(resp=>{
+                    if (resp && resp.success) {
+                        // close UI; SSE will notify others
+                        closeCall();
+                    }
+                }).catch(err=>{ console.error('Answer call failed', err); alert('Failed to answer call'); });
+            });
+        })();
+    </script>
+</body>
+</html>
